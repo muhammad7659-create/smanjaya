@@ -1,0 +1,330 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email.lower() == 'muhammad7659@admin.sma.belajar.id';
+    }
+
+    function isWaliKelas() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/waliAccess/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/homeroomTeachers/$(get(/databases/$(database)/documents/waliAccess/$(request.auth.uid)).data.teacherId))
+        && get(/databases/$(database)/documents/homeroomTeachers/$(get(/databases/$(database)/documents/waliAccess/$(request.auth.uid)).data.teacherId)).data.isActive == true
+        && get(/databases/$(database)/documents/homeroomTeachers/$(get(/databases/$(database)/documents/waliAccess/$(request.auth.uid)).data.teacherId)).data.email == request.auth.token.email.lower();
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'content', 'category', 'isPinned', 'isPublished',
+          'createdByEmail', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'content', 'category', 'isPinned', 'isPublished',
+          'createdByEmail', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.content is string && data.content.size() >= 5 && data.content.size() <= 3000
+        && data.category in ['Pengumuman Umum', 'Akademik', 'Kesiswaan', 'Presensi', 'Jadwal Sekolah']
+        && data.isPinned is bool
+        && data.isPublished is bool
+        && data.createdByEmail is string && data.createdByEmail.size() >= 3 && data.createdByEmail.size() <= 120
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHomeroomTeacher(data) {
+      return data.keys().hasAll([
+          'name', 'email', 'nip', 'assignedClass', 'isActive',
+          'addedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'email', 'nip', 'assignedClass', 'isActive',
+          'addedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.email == data.email.lower()
+        && data.nip is string && data.nip.size() <= 40
+        && data.assignedClass in ['X-1', 'X-2', 'X-3', 'XI-1', 'XI-2', 'XII-1', 'XII-2']
+        && data.isActive is bool
+        && data.addedByUid is string && data.addedByUid.size() >= 1 && data.addedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWaliAccess(data) {
+      return data.keys().hasAll(['teacherId', 'email', 'assignedClass', 'updatedAt'])
+        && data.keys().hasOnly(['teacherId', 'email', 'assignedClass', 'updatedAt'])
+        && isValidId(data.teacherId)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.assignedClass in ['X-1', 'X-2', 'X-3', 'XI-1', 'XI-2', 'XII-1', 'XII-2']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'name', 'nisn', 'fatherName', 'motherName', 'parentIncome',
+          'address', 'phone', 'status', 'className', 'cohortYear',
+          'transferDirection', 'schoolCode', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'nisn', 'fatherName', 'motherName', 'parentIncome',
+          'address', 'phone', 'status', 'className', 'cohortYear',
+          'transferDirection', 'schoolCode', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.nisn is string && data.nisn.size() >= 4 && data.nisn.size() <= 20 && data.nisn.matches('^[0-9]{4,20}$')
+        && data.fatherName is string && data.fatherName.size() >= 2 && data.fatherName.size() <= 120
+        && data.motherName is string && data.motherName.size() >= 2 && data.motherName.size() <= 120
+        && data.parentIncome is string && data.parentIncome.size() >= 1 && data.parentIncome.size() <= 80
+        && data.address is string && data.address.size() <= 300
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 25
+        && data.status in ['Aktif', 'Pindahan', 'Lulus']
+        && data.className in ['X-1', 'X-2', 'X-3', 'XI-1', 'XI-2', 'XII-1', 'XII-2', '-']
+        && data.cohortYear in ['2024', '2025', '2026', '2027', '2028', '-']
+        && data.transferDirection in ['Masuk', 'Keluar', '-']
+        && data.schoolCode == '69888735'
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentDocument(data) {
+      return data.keys().hasAll([
+          'studentId', 'direction', 'docType', 'fileName', 'mimeType',
+          'fileSizeBytes', 'dataUrl', 'uploadedByUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'direction', 'docType', 'fileName', 'mimeType',
+          'fileSizeBytes', 'dataUrl', 'uploadedByUid', 'createdAt'
+        ])
+        && isValidId(data.studentId)
+        && data.direction in ['Masuk', 'Keluar']
+        && data.docType in [
+          'Surat Pindahan dari Dinas Asal',
+          'Bukti SS Keluar Dapodik',
+          'Surat Permohonan Pindah atau Keluar',
+          'Surat dari Cabdis/Dinas',
+          'Surat dari Kepsek',
+          'Bukti SS dari Dapodik'
+        ]
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
+        && data.fileSizeBytes is number && data.fileSizeBytes > 0 && data.fileSizeBytes <= 950000
+        && data.dataUrl is string && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 950000
+        && data.uploadedByUid is string && data.uploadedByUid.size() >= 1 && data.uploadedByUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+          'personType', 'personName', 'identifier', 'className', 'dateKey',
+          'checkInTime', 'checkInStatus', 'checkInReasonType', 'checkInReasonNote', 'checkInSignatureDataUrl',
+          'checkOutTime', 'checkOutStatus', 'checkOutReasonType', 'checkOutReasonNote', 'checkOutSignatureDataUrl',
+          'verificationStatus', 'verifiedByEmail', 'submittedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'personType', 'personName', 'identifier', 'className', 'dateKey',
+          'checkInTime', 'checkInStatus', 'checkInReasonType', 'checkInReasonNote', 'checkInSignatureDataUrl',
+          'checkOutTime', 'checkOutStatus', 'checkOutReasonType', 'checkOutReasonNote', 'checkOutSignatureDataUrl',
+          'verificationStatus', 'verifiedByEmail', 'submittedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.personType in ['Guru', 'Murid']
+        && data.personName is string && data.personName.size() >= 2 && data.personName.size() <= 120
+        && data.identifier is string && data.identifier.size() >= 2 && data.identifier.size() <= 40
+        && data.className in ['X-1', 'X-2', 'X-3', 'XI-1', 'XI-2', 'XII-1', 'XII-2', '-']
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.checkInTime is string && data.checkInTime.size() <= 10
+        && data.checkInStatus in ['Tepat Waktu', 'Tidak Sesuai Jam', '-']
+        && data.checkInReasonType in ['Sesuai Jadwal', 'TL (Tugas Luar)', 'Alasan Lainnya', '-']
+        && data.checkInReasonNote is string && data.checkInReasonNote.size() <= 300
+        && data.checkInSignatureDataUrl is string && data.checkInSignatureDataUrl.size() <= 180000
+        && data.checkOutTime is string && data.checkOutTime.size() <= 10
+        && data.checkOutStatus in ['Tepat Waktu', 'Tidak Sesuai Jam', '-']
+        && data.checkOutReasonType in ['Sesuai Jadwal', 'TL (Tugas Luar)', 'Alasan Lainnya', '-']
+        && data.checkOutReasonNote is string && data.checkOutReasonNote.size() <= 300
+        && data.checkOutSignatureDataUrl is string && data.checkOutSignatureDataUrl.size() <= 180000
+        && data.verificationStatus in ['Menunggu', 'Terverifikasi', 'Ditolak']
+        && data.verifiedByEmail is string && data.verifiedByEmail.size() <= 120
+        && data.submittedByUid is string && data.submittedByUid.size() >= 1 && data.submittedByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Announcements (Beranda otomatis)
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && isSignedIn() && (existing().isPublished == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isPublished == true || isAdmin());
+      allow create: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(announcementId)
+        && isAdmin()
+        && isValidAnnouncement(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'content', 'category', 'isPinned', 'isPublished', 'updatedAt'
+        ]);
+      allow delete: if isValidId(announcementId) && isAdmin();
+    }
+
+    // 2. Homeroom Teachers (Wali Kelas)
+    match /homeroomTeachers/{teacherId} {
+      allow get: if isValidId(teacherId) && isSignedIn() && (isAdmin() || existing().email == request.auth.token.email.lower());
+      allow list: if isSignedIn() && (isAdmin() || existing().email == request.auth.token.email.lower());
+      allow create: if isValidId(teacherId)
+        && isAdmin()
+        && isValidHomeroomTeacher(incoming())
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(teacherId)
+        && isAdmin()
+        && isValidHomeroomTeacher(incoming())
+        && incoming().addedByUid == existing().addedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'nip', 'assignedClass', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(teacherId) && isAdmin();
+    }
+
+    // 3. Wali Access (UID -> HomeroomTeacher link)
+    match /waliAccess/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (isAdmin() || request.auth.uid == uid);
+      allow list: if isAdmin() || (isSignedIn() && existing().email == request.auth.token.email.lower());
+      allow create, update: if isValidId(uid)
+        && isSignedIn()
+        && request.auth.uid == uid
+        && isValidWaliAccess(incoming())
+        && incoming().email == request.auth.token.email.lower()
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/homeroomTeachers/$(incoming().teacherId))
+        && get(/databases/$(database)/documents/homeroomTeachers/$(incoming().teacherId)).data.isActive == true
+        && get(/databases/$(database)/documents/homeroomTeachers/$(incoming().teacherId)).data.email == request.auth.token.email.lower()
+        && get(/databases/$(database)/documents/homeroomTeachers/$(incoming().teacherId)).data.assignedClass == incoming().assignedClass;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // 4. Students (Data Siswa)
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (isAdmin() || isWaliKelas());
+      allow list: if isAdmin() || (isWaliKelas() && existing().schoolCode == '69888735');
+      allow create: if isValidId(studentId)
+        && isAdmin()
+        && isValidStudent(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(studentId)
+        && isAdmin()
+        && isValidStudent(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'nisn', 'fatherName', 'motherName', 'parentIncome',
+          'address', 'phone', 'status', 'className', 'cohortYear',
+          'transferDirection', 'updatedAt'
+        ]);
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    // 5. Student Documents (Berkas Pindahan Masuk & Keluar)
+    match /studentDocuments/{docId} {
+      allow get: if isValidId(docId) && (isAdmin() || isWaliKelas());
+      allow list: if isAdmin() || (isWaliKelas() && existing().direction in ['Masuk', 'Keluar']);
+      allow create: if isValidId(docId)
+        && isAdmin()
+        && isValidStudentDocument(incoming())
+        && incoming().uploadedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/students/$(incoming().studentId));
+      allow update: if false;
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // 6. Attendances (Presensi Guru & Murid)
+    match /attendances/{attendanceId} {
+      allow get: if isValidId(attendanceId) && (
+        isAdmin()
+        || (isSignedIn() && existing().submittedByUid == request.auth.uid)
+        || (isWaliKelas() && existing().personType == 'Murid')
+      );
+      allow list: if isAdmin()
+        || (isSignedIn() && existing().submittedByUid == request.auth.uid)
+        || (isWaliKelas() && existing().personType == 'Murid');
+      allow create: if isValidId(attendanceId)
+        && isSignedIn()
+        && isValidAttendance(incoming())
+        && incoming().submittedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (incoming().verificationStatus == 'Menunggu' && incoming().verifiedByEmail == '')
+        );
+      allow update: if isValidId(attendanceId)
+        && isSignedIn()
+        && isValidAttendance(incoming())
+        && incoming().submittedByUid == existing().submittedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin full edit & verification
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'personType', 'personName', 'identifier', 'className', 'dateKey',
+            'checkInTime', 'checkInStatus', 'checkInReasonType', 'checkInReasonNote', 'checkInSignatureDataUrl',
+            'checkOutTime', 'checkOutStatus', 'checkOutReasonType', 'checkOutReasonNote', 'checkOutSignatureDataUrl',
+            'verificationStatus', 'verifiedByEmail', 'updatedAt'
+          ]))
+          ||
+          // Tier 2: Owner check-out action while still pending
+          (
+            existing().submittedByUid == request.auth.uid
+            && existing().verificationStatus == 'Menunggu'
+            && existing().checkOutTime == ''
+            && incoming().checkOutTime != ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'checkOutTime', 'checkOutStatus', 'checkOutReasonType',
+              'checkOutReasonNote', 'checkOutSignatureDataUrl', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(attendanceId) && isAdmin();
+    }
+  }
+}

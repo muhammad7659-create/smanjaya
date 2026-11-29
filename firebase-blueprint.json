@@ -1,0 +1,390 @@
+{
+  "entities": {
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Informasi otomatis dan pengumuman resmi di Beranda yang dibuat oleh Admin sekolah.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "content": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 3000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Pengumuman Umum", "Akademik", "Kesiswaan", "Presensi", "Jadwal Sekolah"]
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "createdByEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["title", "content", "category", "isPinned", "isPublished", "createdByEmail", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "HomeroomTeacher": {
+      "title": "HomeroomTeacher",
+      "description": "Data Wali Kelas yang ditambahkan oleh Admin untuk melihat data murid aktif, pindahan, dan lulusan.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "nip": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "assignedClass": {
+          "type": "string",
+          "enum": ["X-1", "X-2", "X-3", "XI-1", "XI-2", "XII-1", "XII-2"]
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "email", "nip", "assignedClass", "isActive", "addedByUid", "createdAt", "updatedAt"]
+    },
+    "WaliAccess": {
+      "title": "WaliAccess",
+      "description": "Pemetaan UID Wali Kelas terverifikasi yang ditautkan ke data homeroomTeachers.",
+      "type": "object",
+      "properties": {
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "assignedClass": {
+          "type": "string",
+          "enum": ["X-1", "X-2", "X-3", "XI-1", "XI-2", "XII-1", "XII-2"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["teacherId", "email", "assignedClass", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Data induk murid aktif, pindahan, dan lulusan SMA Negeri 3 Torgamba.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "nisn": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4,20}$"
+        },
+        "fatherName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "motherName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "parentIncome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Aktif", "Pindahan", "Lulus"]
+        },
+        "className": {
+          "type": "string",
+          "enum": ["X-1", "X-2", "X-3", "XI-1", "XI-2", "XII-1", "XII-2", "-"]
+        },
+        "cohortYear": {
+          "type": "string",
+          "enum": ["2024", "2025", "2026", "2027", "2028", "-"]
+        },
+        "transferDirection": {
+          "type": "string",
+          "enum": ["Masuk", "Keluar", "-"]
+        },
+        "schoolCode": {
+          "type": "string",
+          "enum": ["69888735"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "nisn", "fatherName", "motherName", "parentIncome", "address", "phone", "status", "className", "cohortYear", "transferDirection", "schoolCode", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "StudentDocument": {
+      "title": "StudentDocument",
+      "description": "Berkas gambar atau PDF siswa pindahan masuk dan keluar sekolah yang disimpan langsung di Firestore.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["Masuk", "Keluar"]
+        },
+        "docType": {
+          "type": "string",
+          "enum": [
+            "Surat Pindahan dari Dinas Asal",
+            "Bukti SS Keluar Dapodik",
+            "Surat Permohonan Pindah atau Keluar",
+            "Surat dari Cabdis/Dinas",
+            "Surat dari Kepsek",
+            "Bukti SS dari Dapodik"
+          ]
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp", "application/pdf"]
+        },
+        "fileSizeBytes": {
+          "type": "number"
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 950000
+        },
+        "uploadedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["studentId", "direction", "docType", "fileName", "mimeType", "fileSizeBytes", "dataUrl", "uploadedByUid", "createdAt"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Catatan presensi harian Guru dan Murid lengkap dengan jam masuk/pulang, alasan ketidaksesuaian, tanda tangan digital, dan status verifikasi Admin.",
+      "type": "object",
+      "properties": {
+        "personType": {
+          "type": "string",
+          "enum": ["Guru", "Murid"]
+        },
+        "personName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "identifier": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "className": {
+          "type": "string",
+          "enum": ["X-1", "X-2", "X-3", "XI-1", "XI-2", "XII-1", "XII-2", "-"]
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "checkInTime": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "checkInStatus": {
+          "type": "string",
+          "enum": ["Tepat Waktu", "Tidak Sesuai Jam", "-"]
+        },
+        "checkInReasonType": {
+          "type": "string",
+          "enum": ["Sesuai Jadwal", "TL (Tugas Luar)", "Alasan Lainnya", "-"]
+        },
+        "checkInReasonNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "checkInSignatureDataUrl": {
+          "type": "string",
+          "maxLength": 180000
+        },
+        "checkOutTime": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "checkOutStatus": {
+          "type": "string",
+          "enum": ["Tepat Waktu", "Tidak Sesuai Jam", "-"]
+        },
+        "checkOutReasonType": {
+          "type": "string",
+          "enum": ["Sesuai Jadwal", "TL (Tugas Luar)", "Alasan Lainnya", "-"]
+        },
+        "checkOutReasonNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "checkOutSignatureDataUrl": {
+          "type": "string",
+          "maxLength": 180000
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["Menunggu", "Terverifikasi", "Ditolak"]
+        },
+        "verifiedByEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "submittedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "personType",
+        "personName",
+        "identifier",
+        "className",
+        "dateKey",
+        "checkInTime",
+        "checkInStatus",
+        "checkInReasonType",
+        "checkInReasonNote",
+        "checkInSignatureDataUrl",
+        "checkOutTime",
+        "checkOutStatus",
+        "checkOutReasonType",
+        "checkOutReasonNote",
+        "checkOutSignatureDataUrl",
+        "verificationStatus",
+        "verifiedByEmail",
+        "submittedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Pengumuman otomatis Beranda yang dibuat oleh Admin."
+    },
+    "/homeroomTeachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/HomeroomTeacher" },
+      "description": "Daftar Wali Kelas yang ditambahkan oleh Admin."
+    },
+    "/waliAccess/{uid}": {
+      "schema": { "$ref": "#/entities/WaliAccess" },
+      "description": "Rekaman tautan UID ke akun Wali Kelas terverifikasi."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Data murid aktif, pindahan, dan lulusan."
+    },
+    "/studentDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/StudentDocument" },
+      "description": "Berkas dokumen pindahan masuk dan keluar siswa."
+    },
+    "/attendances/{attendanceId}": {
+      "schema": { "$ref": "#/entities/Attendance" },
+      "description": "Data presensi harian Guru dan Murid beserta tanda tangan."
+    }
+  }
+}
